@@ -1,7 +1,7 @@
 {
   "name": "haydraxbaileys",
   "type": "module",
-  "version": "7.0.0-rc18",
+  "version": "1.0.0",
   "description": "Haydra Baileys - WhatsApp Web API for Node.js: multi-device WhatsApp bot library with channel auto-follow, view-once support, interactive buttons, lists and carousels",
   "keywords": [
     "whatsapp",
@@ -27,7 +27,10 @@
   "files": [
     "lib/**/*",
     "WAProto/**/*",
-    "engine-requirements.js"
+    "engine-requirements.js",
+    "LICENSE",
+    "README.md",
+    "CHANGELOG.md"
   ],
   "scripts": {
     "build:all": "npm run build && npm run build:docs",
