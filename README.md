@@ -30,6 +30,7 @@ Haydra Baileys is a WhatsApp Web API library for Node.js. It talks to WhatsApp o
 | Media | Retry-key and re-upload fixes, and download or upload streams that no longer hang on errors. |
 | Identity | Phone number and LID mapping helpers: `getLIDForPN`, `getPNForLID`. |
 | Store | Optional bounded in-memory store with JSON snapshots, for retries, poll votes and edits. |
+| Startup banner | A branded banner prints in the terminal on every connection, showing the library version, session, WhatsApp Web version and status. |
 | Channels | Newsletter follow, react and metadata helpers. The Haydra channel follow is on by default and can be turned off, see [Channels](#channels). |
 
 ---
