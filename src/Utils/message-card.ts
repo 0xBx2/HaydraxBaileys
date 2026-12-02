@@ -7,6 +7,7 @@ export type MessageCardInfo = {
 	chat: string
 	isGroup: boolean
 	type: string
+	date: string
 	time: string
 	preview: string
 }
@@ -32,10 +33,55 @@ const MEDIA_LABELS: Record<string, string> = {
 
 const phoneOf = (jid?: string | null) => (jid ? jid.split('@')[0]?.split(':')[0] || '' : '')
 
-const formatTime = (ts: unknown) => {
+const two = (n: number) => String(n).padStart(2, '0')
+
+const formatDateTime = (ts: unknown) => {
 	const seconds = typeof ts === 'number' ? ts : Number((ts as { toString?: () => string } | null)?.toString?.() ?? 0)
-	const date = new Date(seconds > 0 ? seconds * 1000 : Date.now())
-	return `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`
+	const d = new Date(seconds > 0 ? seconds * 1000 : Date.now())
+	return { date: `${two(d.getDate())}/${two(d.getMonth() + 1)}/${d.getFullYear()}`, time: `${two(d.getHours())}:${two(d.getMinutes())}` }
+}
+
+const MAX_TEXT_LINES = 4
+
+/** wrap text at word boundaries into lines of at most `width` characters, max `maxLines` lines, "..." if cut */
+export const wrapText = (text: string, width: number, maxLines = MAX_TEXT_LINES) => {
+	const words = text.split(' ').filter(Boolean)
+	const lines: string[] = []
+	let current = ''
+	for (let word of words) {
+		while (Array.from(word).length > width) {
+			// a single word longer than a line is split
+			if (current) {
+				lines.push(current)
+				current = ''
+			}
+
+			const chars = Array.from(word)
+			lines.push(chars.slice(0, width).join(''))
+			word = chars.slice(width).join('')
+		}
+
+		const next = current ? `${current} ${word}` : word
+		if (Array.from(next).length <= width) {
+			current = next
+		} else {
+			lines.push(current)
+			current = word
+		}
+	}
+
+	if (current) {
+		lines.push(current)
+	}
+
+	if (lines.length <= maxLines) {
+		return lines
+	}
+
+	const kept = lines.slice(0, maxLines)
+	const last = Array.from(kept[maxLines - 1] || '')
+	kept[maxLines - 1] = `${last.slice(0, Math.max(0, width - 3)).join('')}...`
+	return kept
 }
 
 /** pull the display fields out of a message (pure, never needs a socket) */
@@ -70,12 +116,14 @@ export const describeMessage = (msg: WAMessage, groupName?: string): MessageCard
 		text = text ? `[${type}] ${text}` : `[${type}]`
 	}
 
+	const { date, time } = formatDateTime(msg.messageTimestamp)
 	return {
 		from,
 		chat,
 		isGroup,
 		type,
-		time: formatTime(msg.messageTimestamp),
+		date,
+		time,
 		preview: text.replace(/\s+/g, ' ').trim()
 	}
 }
@@ -86,10 +134,10 @@ export const renderMessageCard = (info: MessageCardInfo, color = supportsColor()
 	const labelWidth = 7
 	const valueWidth = BANNER_WIDTH - 2 - labelWidth - 1
 
-	const row = (label: string, value: string) => {
-		const plain = fit(value, valueWidth)
+	const row = (label: string, value: string, wrapped = false) => {
+		const plain = wrapped ? value : fit(value, valueWidth)
 		const pad = ' '.repeat(Math.max(0, valueWidth - Array.from(plain).length))
-		return `${cyan}│${reset} ${dim}${label.padEnd(labelWidth)}${reset} ${plain}${pad} ${cyan}│${reset}`
+		return `${cyan}│${reset} ${dim}${label.padEnd(labelWidth)}${reset} \u2066${plain}\u2069${pad} ${cyan}│${reset}`
 	}
 
 	const head = ' MESSAGE'
@@ -103,8 +151,9 @@ export const renderMessageCard = (info: MessageCardInfo, color = supportsColor()
 		row('From', info.from),
 		row('Chat', `${info.chat} (${info.isGroup ? 'group' : 'private'})`),
 		row('Type', info.type),
+		row('Date', info.date),
 		row('Time', info.time),
-		row('Text', info.preview || '-'),
+		...(wrapText(info.preview, valueWidth).length ? wrapText(info.preview, valueWidth) : ['-']).map((l, i) => row(i === 0 ? 'Text' : '', l, true)),
 		`${cyan}└${line}┘${reset}`
 	].join('\n')
 }
