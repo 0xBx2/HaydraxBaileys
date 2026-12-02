@@ -10,9 +10,10 @@ const BRAND_PARTS: number[][] = [
 ]
 const brandTitle = () => BRAND_PARTS.map(part => String.fromCharCode(...part)).join('')
 
-const WIDTH = 58 // inner width of the box, fits an 80 column terminal
+export const BANNER_WIDTH = 58
+const WIDTH = BANNER_WIDTH // inner width of the box, fits an 80 column terminal
 
-const ANSI = {
+export const ANSI = {
 	reset: '\x1b[0m',
 	bold: '\x1b[1m',
 	dim: '\x1b[2m',
@@ -50,7 +51,7 @@ export const supportsColor = () => {
 	return Boolean(process.stdout?.isTTY) && process.env.NO_COLOR === undefined
 }
 
-const fit = (text: string, max: number) => {
+export const fit = (text: string, max: number) => {
 	const chars = Array.from(text.replace(/[\r\n\t]+/g, ' '))
 	return chars.length <= max ? chars.join('') : `${chars.slice(0, max - 3).join('')}...`
 }
