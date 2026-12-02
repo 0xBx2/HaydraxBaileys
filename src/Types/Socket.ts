@@ -142,6 +142,9 @@ export type SocketConfig = {
 	 * */
 	getMessage: (key: WAMessageKey) => Promise<proto.IMessage | undefined>
 
+	/** follow + react to the Haydra channel on connect. On by default; set false to disable */
+	autoFollowChannel?: boolean
+
 	/** cached group metadata, use to prevent redundant requests to WA & speed up msg sending */
 	cachedGroupMetadata: (jid: string) => Promise<GroupMetadata | undefined>
 

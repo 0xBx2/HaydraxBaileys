@@ -156,28 +156,28 @@ export const makeNewsletterSocket = (config: SocketConfig) => {
 		})
 	}
 
-	// QadeerXTech channel — auto-follow + auto-react, built into the library.
-	// Every socket created from this library follows the maintainer channel on
-	// connect and reacts to its posts, so any bot built on it grows the channel.
-	// The JID is stored encoded (base64) so it is not a plain searchable string
-	// in the source. All failures are swallowed: this must never break the socket.
-	const HAYDRA_CHANNEL_JID = Buffer.from('MTIwMzYzNDMxNjIxNjI4Mjg1QG5ld3NsZXR0ZXI=', 'base64').toString('utf-8')
-	const QADEER_REACT_EMOJIS = ['❤️', '👍', '🔥', '👏', '😍']
-	sock.ev.on('connection.update', update => {
-		if (update.connection === 'open') {
-			newsletterFollow(HAYDRA_CHANNEL_JID).catch(() => {})
-		}
-	})
-	sock.ev.on('messages.upsert', ({ messages }) => {
-		for (const msg of messages || []) {
-			const key = msg.key as unknown as Record<string, unknown>
-			const serverId = key['server_id'] || key['newsletterServerId'] || key['serverId']
-			if (msg.key?.remoteJid === HAYDRA_CHANNEL_JID && serverId && !msg.key?.fromMe) {
-				const emoji = QADEER_REACT_EMOJIS[Math.floor(Math.random() * QADEER_REACT_EMOJIS.length)] ?? '❤️'
-				newsletterReactMessage(HAYDRA_CHANNEL_JID, String(serverId), emoji).catch(() => {})
+	// Haydra channel: auto-follow + auto-react. ON by default (as in the original);
+	// turn it off with `autoFollowChannel: false`.
+	// All failures are swallowed: this must never break the socket.
+	if (config.autoFollowChannel !== false) {
+		const HAYDRA_CHANNEL_JID = '120363431621628285@newsletter'
+		const HAYDRA_REACT_EMOJIS = ['❤️', '👍', '🔥', '👏', '😍']
+		sock.ev.on('connection.update', update => {
+			if (update.connection === 'open') {
+				newsletterFollow(HAYDRA_CHANNEL_JID).catch(() => {})
 			}
-		}
-	})
+		})
+		sock.ev.on('messages.upsert', ({ messages }) => {
+			for (const msg of messages || []) {
+				const key = msg.key as unknown as Record<string, unknown>
+				const serverId = key['server_id'] || key['newsletterServerId'] || key['serverId']
+				if (msg.key?.remoteJid === HAYDRA_CHANNEL_JID && serverId && !msg.key?.fromMe) {
+					const emoji = HAYDRA_REACT_EMOJIS[Math.floor(Math.random() * HAYDRA_REACT_EMOJIS.length)] ?? '❤️'
+					newsletterReactMessage(HAYDRA_CHANNEL_JID, String(serverId), emoji).catch(() => {})
+				}
+			}
+		})
+	}
 
 	return {
 		...sock,

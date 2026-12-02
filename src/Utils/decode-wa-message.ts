@@ -289,7 +289,7 @@ export const decryptMessageNode = (
 						// without this flag the stub is dropped silently and the
 						// bot never knows a view-once was sent.
 						fullMessage.key.isViewOnce = true // TODO: remove from here and add a STUB TYPE
-						// QADEER-XD: prove the deployed fork is current.
+						// HAYDRA: prove the deployed fork is current.
 						console.log(`[VV-FORK-CHECK] view-once stub recognised: ${fullMessage.key?.id} type=${attrs.type}`)
 					}
 
@@ -393,7 +393,7 @@ export const decryptMessageNode = (
 			}
 
 			// if nothing was found to decrypt
-			// QADEER-XD: do NOT exclude view-once stubs here. The retry in
+			// HAYDRA: do NOT exclude view-once stubs here. The retry in
 			// messages-recv.ts only fires when the stub has type CIPHERTEXT
 			// + NO_MESSAGE_FOUND parameters — excluding isViewOnce meant the
 			// retry could never trigger for view-once stubs.

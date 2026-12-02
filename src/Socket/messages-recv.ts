@@ -1625,7 +1625,7 @@ export const makeMessagesRecvSocket = (config: SocketConfig) => {
 				}
 
 				// message failed to decrypt
-				// QADEER-XD diagnostic: show why the view-once retry does/doesn't fire.
+				// HAYDRA diagnostic: show why the view-once retry does/doesn't fire.
 				{
 					const unav = getBinaryNodeChild(node, 'unavailable')
 					if (unav || msg.key?.isViewOnce) {
@@ -1659,7 +1659,7 @@ export const makeMessagesRecvSocket = (config: SocketConfig) => {
 								'view-once message unavailable on this platform (non-Android companion)'
 							)
 							msg.messageStubParameters = [...(msg.messageStubParameters || []), 'view_once_unavailable']
-							// QADEER-XD: ask the sender's phone to re-send this
+							// HAYDRA: ask the sender's phone to re-send this
 							// view-once (retry receipt). The server's placeholder
 							// resend cannot restore view-once, but a retry asks
 							// the SENDER's device directly — if it re-sends the
