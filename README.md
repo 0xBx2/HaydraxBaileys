@@ -299,7 +299,6 @@ For large production histories, use a database-backed store instead.
 Released under the MIT License, see [LICENSE](LICENSE).
 
 - Copyright (c) 2026 Haydra
-- Based on [WhiskeySockets/Baileys](https://github.com/WhiskeySockets/Baileys) (MIT), copyright Rajeh Taher/WhiskeySockets
 
 Upstream attribution is kept in the LICENSE and the [CHANGELOG](CHANGELOG.md).
 
