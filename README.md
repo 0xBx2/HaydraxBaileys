@@ -20,7 +20,11 @@ It is a fork of Baileys, kept compatible with the WhatsApp protocol as it stands
 
 Node.js 20 or newer is required. The `preinstall` script checks the runtime and refuses to install on anything older.
 
-The package is not published on npm under its own name, so install it from GitHub:
+```bash
+npm install haydraxbaileys
+```
+
+The package is not published on npm yet, so use this until the first publish:
 
 ```bash
 npm install github:0xBx2/HaydraxBaileys
