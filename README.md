@@ -1,106 +1,82 @@
-<h1 align="center">
-  <img alt="QadeerXTech Baileys logo" src="https://raw.githubusercontent.com/WhiskeySockets/Baileys/refs/heads/master/Media/logo.png" height="75"/>
-</h1>
+# HaydraxBaileys
 
-<div align="center">
+A TypeScript client for the WhatsApp Web multi-device protocol, forked from [Baileys](https://github.com/WhiskeySockets/Baileys).
 
-# QadeerXTech Baileys — v7.0.0-rc18
+It speaks WhatsApp's binary Noise/protobuf protocol over a WebSocket directly. There is no browser automation, no Selenium, no headless Chrome: you get a socket object, an event emitter, and a `sendMessage` method.
 
-**A WhatsApp Web API for Node.js — RedxBaileys-based, patched for WhatsApp November 2026 compatibility, with view-once that works out of the box and the maintainer's channel auto-follow built in.**
+```ts
+import makeWASocket, { useMultiFileAuthState } from 'qadeerxtechxbaileys'
 
-Maintained by **QadeerXTech**
+const { state, saveCreds } = await useMultiFileAuthState('./session')
+const sock = makeWASocket({ auth: state })
+sock.ev.on('creds.update', saveCreds)
+```
 
-[![npm version](https://img.shields.io/npm/v/qadeerxtechxbaileys.svg)](https://www.npmjs.com/package/qadeerxtechxbaileys)
-[![npm downloads](https://img.shields.io/npm/dm/qadeerxtechxbaileys.svg)](https://www.npmjs.com/package/qadeerxtechxbaileys)
-[![node](https://img.shields.io/badge/node-%3E%3D20-black?style=flat-square&logo=node.js)](https://nodejs.org)
-[![license](https://img.shields.io/badge/license-MIT-black?style=flat-square)](https://opensource.org/licenses/MIT)
+## Credits and lineage
 
-[Install](#-install) · [Quick Start](#-quick-start) · [Messages](#-messages) · [Interactive](#-interactive-messages) · [Pairing codes](#-pairing-codes) · [View-once](#-view-once) · [Channels](#-channels--newsletter) · [Store](#-message-store) · [Disconnect reasons](#-disconnect-reasons) · [What not to do](#-what-not-to-do) · [Credits](#-credits)
+This repository is a fork, and it is a fork of a fork. In order:
 
-</div>
+1. **[WhiskeySockets/Baileys](https://github.com/WhiskeySockets/Baileys)**: the original library, MIT licensed. Almost all of the protocol work here is theirs.
+2. **[RedxBaileys](https://github.com/AbdulRehman19721986/RedxBaileys)** by Abdul Rehman Rajpoot: a fork of Baileys 7.0.0-rc15 with protocol and reliability patches.
+3. **QadeerXTech Baileys** (`qadeerxtechxbaileys` on npm, version 7.0.0-rc18): the codebase this repository was forked from, which added the interactive-message support and the automatic channel follow described below.
 
----
+If you want the maintained upstream library, use `@whiskeysockets/baileys`. This fork is kept for the specific bots built on it.
 
-## What is QadeerXTech Baileys?
+## Requirements
 
-QadeerXTech Baileys is a patched fork of the Baileys WebSocket library for WhatsApp Web. It speaks the binary Noise/protobuf protocol directly — no browser, no Selenium.
+- **Node.js 20 or newer.** `engines` declares `>=20.0.0` and a `preinstall` script (`engine-requirements.js`) refuses to install on older runtimes.
+- **Yarn 4** to work on the repository itself (`packageManager: yarn@4.9.2`, Corepack-managed). Installing the package as a dependency from npm or a git URL does not need Yarn.
+- The package is **ESM** (`"type": "module"`). Import it, or use `require` only through a bundler that handles ESM.
 
-It is based on [RedxBaileys](https://github.com/AbdulRehman19721986/RedxBaileys) by Abdul Rehman Rajpoot, which is itself based on [@whiskeysockets/baileys](https://github.com/WhiskeySockets/Baileys). On top of that it carries the fixes WhatsApp's **November 2026** protocol update made necessary, so your bots and automations keep working without modification.
+## Install
 
----
-
-## ✨ Highlights
-
-| | |
-|---|---|
-| 🔧 **Redx base** | Built on RedxBaileys — WMex parser, CB:status fix, Rehman handshake fix, buttons supported, and the wider Redx feature set |
-| 🛡️ **Nov 2026 compatible** | `Platform.WEB` → `Platform.MACOS`, live WA version discovery, realistic macOS identity — WhatsApp stopped rejecting connections that identify as `Platform.WEB` |
-| 👁️ **View-once works** | Default browser is `androidPhone` — WhatsApp only fanouts view-once messages to Android companions, so view-once arrives properly with no config. Unavailable fanouts surface as a stub instead of being silently dropped |
-| 📢 **Channel auto-follow + react** | Every socket automatically follows the maintainer's WhatsApp channel on connect and reacts to its posts — any bot built on this library grows the channel |
-| ✏️ **Message edits** | Encrypted `MESSAGE_EDIT` envelopes are authenticated and decrypted into `messages.update` events (when the original message is available through `getMessage`) |
-| 🔢 **PN ↔ LID** | Phone-number ↔ LID mapping helpers (`getLIDForPN`, `getPNForLID`) with serialized updates and fast no-ops for unchanged mappings |
-| 💾 **Safe sessions** | Atomic `creds.json` writes — a crash mid-write can no longer corrupt your login |
-| 🎬 **Media that recovers** | Media re-upload and retry-key fixes — messages restored from JSON (base64 string media keys) decrypt correctly, and stream errors no longer hang downloads or uploads |
-| 🔢 **Custom pairing codes** | Link with your own 8-character code (e.g. `QADEERXD`) |
-| 🎛️ **Interactive built-in** | Buttons, lists and carousels with plain `sendMessage` — no `relayMessage` hacks, no extra helper library |
-| 🗄️ **Optional store** | Bounded in-memory store (1000 messages per chat by default) with JSON snapshots, for retries, poll votes and view-once |
-
-> **Why this fork instead of stock Baileys?** Stock Baileys breaks on the November 2026 protocol update: `Platform.WEB` companions are rejected, view-once never reaches non-Android companions, and edited messages arrive as undecryptable envelopes. This fork fixes all three, keeps the exact same API, and adds the channel auto-follow that grows the maintainer's channel with every bot that uses it.
-
----
-
-## 📥 Install
-
-Requires **Node.js 20+**.
-
-### From npm (recommended)
+The repository is not published to npm under its own name. Install it from GitHub:
 
 ```bash
-npm install qadeerxtechxbaileys
+npm install github:0xBx2/HaydraxBaileys
 ```
 
-```json
-{
-  "dependencies": {
-    "qadeerxtechxbaileys": "^7.0.0-rc18"
-  }
-}
+The `prepare` script compiles `src/` to `lib/` during install, so the install step takes a moment longer than a prebuilt package.
+
+`package.json` still carries the upstream package name, so imports use that name:
+
+```ts
+import makeWASocket from 'qadeerxtechxbaileys'
 ```
 
-Then run `npm install` once — that's it. No GitHub URL or token needed.
-
-### From GitHub (alternative)
+### From a local clone
 
 ```bash
-npm install github:QadeerXTech/QadeerXTechxbaileys
+corepack enable
+yarn install
+yarn build          # tsc -> lib/ plus tsc-esm-fix
+yarn example        # runs Example/example.ts with tsx
 ```
 
----
+`yarn build` is what produces `lib/index.js` and `lib/index.d.ts`, which are the package's `main` and `types`. The example imports straight from `../src` through `tsx`, so it works without a build.
 
-## 🚀 Quick Start
+## Quick start
 
-A complete bot that links by QR or pairing code and answers `!ping`.
+Link a number, print a pairing code, and answer `!ping`:
 
 ```ts
 import makeWASocket, {
   Browsers,
   DisconnectReason,
+  fetchLatestBaileysVersion,
   useMultiFileAuthState
 } from 'qadeerxtechxbaileys'
 
-const PHONE_NUMBER = '' // e.g. '923001234567' to use a pairing code
-const PAIR_CODE = ''    // optional custom 8-character code
+const PHONE_NUMBER = '' // e.g. '201234567890' to link with a pairing code instead of a QR
 
 const start = async () => {
   const { state, saveCreds } = await useMultiFileAuthState('./session')
+  const { version } = await fetchLatestBaileysVersion()
 
   const sock = makeWASocket({
+    version,
     auth: state,
-    // androidPhone is the default — view-once works out of the box
-    // override only if you need a different identity:
-    // browser: Browsers.androidPhone('Chrome'),
-    printQRInTerminal: !PHONE_NUMBER,
-    syncFullHistory: false
+    browser: Browsers.androidPhone('Chrome') // this is already the default
   })
 
   sock.ev.on('creds.update', saveCreds)
@@ -109,22 +85,19 @@ const start = async () => {
   sock.ev.on('connection.update', async ({ connection, lastDisconnect, qr }) => {
     if (qr && PHONE_NUMBER && !pairingRequested) {
       pairingRequested = true
-      try {
-        console.log('Pairing code:', await sock.requestPairingCode(PHONE_NUMBER, PAIR_CODE || undefined))
-      } catch (err) {
-        console.error('Could not request a pairing code:', (err as Error).message)
-      }
+      console.log('Pairing code:', await sock.requestPairingCode(PHONE_NUMBER))
     }
 
-    if (connection === 'open') console.log('Connected as', sock.user?.id)
+    if (connection === 'open') {
+      console.log('Connected as', sock.user?.id)
+    }
 
     if (connection === 'close') {
       const code = (lastDisconnect?.error as any)?.output?.statusCode
       if (code === DisconnectReason.loggedOut) {
-        return console.log('Logged out. Delete ./session and run again to link a new device.')
+        return console.log('Logged out. Delete ./session and pair again.')
       }
-      console.log(`Connection closed (${code}), reconnecting...`)
-      setTimeout(start, 1000)
+      setTimeout(start, 2000)
     }
   })
 
@@ -132,9 +105,9 @@ const start = async () => {
     if (type !== 'notify') return
     for (const m of messages) {
       if (m.key.fromMe || !m.message) continue
-      const text = m.message.conversation || m.message.extendedTextMessage?.text
+      const text = m.message.conversation ?? m.message.extendedTextMessage?.text
       if (text === '!ping') {
-        await sock.sendMessage(m.key.remoteJid!, { text: 'pong' }, { quoted: m }).catch(console.error)
+        await sock.sendMessage(m.key.remoteJid!, { text: 'pong' }, { quoted: m })
       }
     }
   })
@@ -143,413 +116,239 @@ const start = async () => {
 start()
 ```
 
-**How to link**
+### Linking
 
-| Method | Steps |
-|---|---|
-| QR code | Leave `PHONE_NUMBER` empty, then scan from *Linked devices → Link a device* |
-| Pairing code | Set `PHONE_NUMBER`, choose *Link with phone number instead*, enter the code |
-| Custom code | Set `PAIR_CODE` to any 8 characters (empty = random) |
+| Method | How |
+| --- | --- |
+| QR code | Leave `PHONE_NUMBER` empty; a `qr` string arrives on `connection.update`. Render it with any QR library and scan from *Linked devices → Link a device*. |
+| Pairing code | Set `PHONE_NUMBER`, choose *Link with phone number instead* on the phone, and read the code printed by `requestPairingCode`. |
 
-> Your login is stored in `./session`. Keep it private and out of git.
+`requestPairingCode(phoneNumber, customCode?)` takes an optional second argument for your own code. It must be exactly 8 plain ASCII characters; anything else is rejected by WhatsApp.
 
-### ⚙️ Socket options
+Keep `./session` private. It holds long-lived Signal keys and device credentials: anyone with that folder can act as the linked number.
+
+## Socket options
+
+Everything is optional except `auth`. Defaults come from `DEFAULT_CONNECTION_CONFIG` in `src/Defaults/index.ts`.
 
 | Option | Default | What it does |
-|---|---|---|
-| `auth` | – | **Required.** The `state` from an auth helper |
-| `browser` | `androidPhone('Chrome')` | Device name shown in *Linked devices*. Keep `androidPhone` unless you have a reason to change it — view-once depends on it |
-| `printQRInTerminal` | `false` | Print each QR in the terminal (`qr` is always emitted on `connection.update`) |
-| `syncFullHistory` | `true` | Set `false` for lighter bots |
-| `markOnlineOnConnect` | `true` | Set `false` to keep notifications on your phone |
-| `connectTimeoutMs` | `60000` | Opening handshake timeout |
-| `keepAliveIntervalMs` | `25000` | Ping interval |
-| `defaultQueryTimeoutMs` | `60000` | Server request timeout |
-| `getMessage` | `undefined` | Return a stored message by key so retries, poll votes and edited messages can be decrypted — wire it to your store |
-| `logger` | built-in | Any pino-style logger |
+| --- | --- | --- |
+| `auth` | - | **Required.** The `state` object from `useMultiFileAuthState`, or `{ creds, keys }` you build yourself. |
+| `version` | `[2, 3000, 1054670094]` | WhatsApp Web version sent in the handshake. `fetchLatestBaileysVersion()` reads the live version from `web.whatsapp.com/sw.js` and falls back to the bundled value. |
+| `browser` | `Browsers.androidPhone('Chrome')` | Device identity shown in *Linked devices*. Other helpers: `Browsers.ubuntu`, `macOS`, `windows`, `android`, `baileys`, `appropriate`. |
+| `logger` | pino logger at `class: 'baileys'` | Any pino-compatible logger. |
+| `printQRInTerminal` | `false` | Print the QR in the terminal. The `qr` value is always emitted on `connection.update` either way. |
+| `syncFullHistory` | `false` | Set `true` to request full history on link. Also affects the web sub-platform sent to the server. |
+| `markOnlineOnConnect` | `true` | Set `false` if you want your phone to keep receiving notifications while the socket is up. |
+| `connectTimeoutMs` | `15000` | Handshake timeout. |
+| `keepAliveIntervalMs` | `20000` | WebSocket ping interval. |
+| `defaultQueryTimeoutMs` | `30000` | Timeout for server queries (newsletter, group and other WMex calls). |
+| `maxMsgRetryCount` | `5` | Retries for a failed decryption before giving up. |
+| `retryRequestDelayMs` | `150` | Delay before a retry request. |
+| `emitOwnEvents` | `true` | Emit events for messages your own account sends. |
+| `getMessage` | `async () => undefined` | Return a stored message by key. Needed for retries, poll vote decryption and message edits, so wire it to a store. |
+| `msgRetryCounterCache` | - | A `CacheStore` (e.g. `NodeCache`) holding retry counters across reconnects. |
+| `cachedGroupMetadata` | `async () => undefined` | Return group metadata from your own cache to skip a server round trip when sending. |
+| `shouldIgnoreJid` | `() => false` | Return `true` to skip processing for a JID, e.g. broadcasts. |
+| `generateHighQualityLinkPreview` | `false` | Fetch a larger thumbnail for link previews. |
+| `countryCode` | `'US'` | Country code sent in the client payload. |
 
----
+## Sending messages
 
-## 💬 Messages
-
-Everything from Baileys works as documented upstream — text, mentions, reactions, media, stickers, locations, polls and more:
+`sendMessage(jid, content, options)` covers the usual content types. A few examples:
 
 ```ts
-// Text with mention
-await sock.sendMessage(jid, { text: 'Hello @923001234567', mentions: ['923001234567@s.whatsapp.net'] })
+// text, with mentions
+await sock.sendMessage(jid, { text: 'Hello @201234567890', mentions: ['201234567890@s.whatsapp.net'] })
 
-// Image with caption
-await sock.sendMessage(jid, { image: { url: 'https://example.com/pic.jpg' }, caption: 'Look at this' })
+// media
+await sock.sendMessage(jid, { image: { url: './photo.jpg' }, caption: 'Caption' })
+await sock.sendMessage(jid, { document: { url: './file.pdf' }, fileName: 'file.pdf', mimetype: 'application/pdf' })
 
-// Reaction
-await sock.sendMessage(jid, { react: { text: '🔥', key: msg.key } })
-
-// Poll
-await sock.sendMessage(jid, {
-  poll: { name: 'Best language?', values: ['JavaScript', 'Python', 'Go'], selectableCount: 1 }
-})
-
-// Edit a sent message
-await sock.sendMessage(jid, { text: 'Edited text', edit: sent.key })
-
-// Delete a sent message
+// reaction, edit, delete, forward
+await sock.sendMessage(jid, { react: { text: '👍', key: message.key } })
+await sock.sendMessage(jid, { text: 'fixed text', edit: sent.key })
 await sock.sendMessage(jid, { delete: sent.key })
+await sock.sendMessage(jid, { forward: message })
 
-// Forward a message
-await sock.sendMessage(jid, { forward: msg })
+// poll
+await sock.sendMessage(jid, { poll: { name: 'Lunch?', values: ['Pizza', 'Koshary'], selectableCount: 1 } })
+
+// quoted reply
+await sock.sendMessage(jid, { text: 'pong' }, { quoted: message })
 ```
 
-### Status & stories
+Contact cards (`contacts`), location, live location, audio, video and stickers go through the same method; the full content union is in `AnyMessageContent` in `src/Types/Message.ts`.
+
+## Interactive messages
+
+Buttons, lists and carousels are built into `sendMessage`: no `relayMessage` calls and no helper library. They are sent as native-flow interactive messages.
 
 ```ts
-// Status with mentions
-await sock.sendStatusMention({ text: 'New post!' }, [jid1, jid2])
-```
-
-### Check a number
-
-```ts
-// Is this number on WhatsApp?
-const [result] = await sock.onWhatsApp('923001234567')
-console.log(result?.exists)
-
-// LID / PN resolution
-const lid = await sock.getLIDForPN('923001234567@s.whatsapp.net')
-const pn = await sock.getPNForLID('123456789@lid')
-```
-
-### JID helpers
-
-```ts
-import { jidDecode, jidNormalizedUser, isJidGroup, isJidNewsletter, areJidsSameUser } from 'qadeerxtechxbaileys'
-
-jidNormalizedUser('923001234567:42@s.whatsapp.net') // strips device suffix
-isJidGroup('120363000000000000@g.us')               // true
-isJidNewsletter('120363000000000000@newsletter')    // true
-```
-
----
-
-## 🎛️ Interactive Messages
-
-Buttons, lists and carousels are part of `sendMessage` itself. No manual proto building, no `relayMessage`, no external button library.
-
-### Buttons
-
-Add a `buttons` array to any message. The message can also carry a `title`, `subtitle`, `footer` and an image/video/document header.
-
-```ts
+// buttons
 await sock.sendMessage(jid, {
-  title: 'QADEER AI',
-  text: 'Choose an option:',
-  footer: 'Powered by My Bot',
+  title: 'Menu',
+  text: 'Pick one:',
+  footer: 'HaydraxBaileys',
   buttons: [
-    { type: 'reply', displayText: '📋 Menu', id: '.menu' },
-    { type: 'url', displayText: '🌐 Website', url: 'https://example.com' },
-    { type: 'copy', displayText: '📑 Copy JID', copyCode: jid }
+    { type: 'reply', displayText: 'Menu', id: '.menu' },
+    { type: 'url', displayText: 'Website', url: 'https://example.com' },
+    { type: 'copy', displayText: 'Copy my JID', copyCode: jid }
   ]
 })
 ```
 
-**Button types**
-
-| Type | Fields | What it does |
-|---|---|---|
-| `reply` | `displayText`, `id` | Quick-reply button — tapping sends `id` back as a message |
-| `url` | `displayText`, `url` | Opens a link |
-| `call` | `displayText`, `phoneNumber` | Starts a call to the number |
-| `copy` | `displayText`, `copyCode` | Copies the code/text to the clipboard |
-| `list` | `title`, `sections` | Opens a selection list (see below) |
-| `reminder` | `displayText`, `id` | Creates a reminder |
-| `cancelReminder` | `displayText`, `id` | Cancels a reminder |
-| `address` | `displayText`, `id` | Address message button |
-| `location` | — | Asks for / sends location |
-
-### Lists
+Supported button types: `reply`, `url`, `call`, `copy`, `reminder`, `cancelReminder`, `address`, `location`, and `list` (with `title` and `sections[].rows[]`). A button may also be given as `{ name, params }` to pass a raw WhatsApp native-flow button through unchanged.
 
 ```ts
+// list
 await sock.sendMessage(jid, {
-  text: 'Pick a category',
-  footer: 'Tap below',
+  text: 'Choose a category',
   buttons: [
     {
       type: 'list',
       title: 'Open menu',
       sections: [
-        {
-          title: 'Main',
-          rows: [
-            { title: 'Downloads', description: 'Songs, videos, apps', id: '.menu download' },
-            { title: 'Games', description: 'Play in chat', id: '.menu games' }
-          ]
-        }
+        { title: 'Main', rows: [{ title: 'Downloads', description: 'Files', id: '.menu download' }] }
       ]
     }
   ]
 })
-```
 
-### Carousel
-
-Swipeable cards, each with its own media, text and buttons:
-
-```ts
+// carousel: each card needs image or video media
 await sock.sendMessage(jid, {
   text: 'Featured',
-  footer: 'Swipe →',
   carousel: {
     cards: [
-      {
-        title: 'Card One',
-        text: 'First card body',
-        footer: 'My Bot',
-        image: { url: 'https://example.com/one.jpg' },
-        buttons: [{ type: 'reply', displayText: 'Open', id: '.open 1' }]
-      },
-      {
-        title: 'Card Two',
-        text: 'Second card body',
-        footer: 'My Bot',
-        image: { url: 'https://example.com/two.jpg' },
-        buttons: [{ type: 'url', displayText: 'Visit', url: 'https://example.com' }]
-      }
+      { title: 'One', text: 'First card', image: { url: './one.jpg' }, buttons: [{ type: 'reply', displayText: 'Open', id: '.open 1' }] },
+      { title: 'Two', text: 'Second card', video: { url: './two.mp4' }, buttons: [{ type: 'url', displayText: 'Visit', url: 'https://example.com' }] }
     ]
   }
 })
 ```
 
-### Legacy buttons
+Old template buttons are still available as `legacyButtons` (a `{ id, displayText }` array) and are sent as a `buttonsMessage`.
 
-Old-style template buttons are still available as `legacyButtons` if you need them.
+## Message store
 
----
-
-## 🔢 Pairing codes
+`makeInMemoryStore` keeps chats, contacts and messages in memory with a bounded per-chat history, and can be snapshotted to JSON. It is not enabled automatically.
 
 ```ts
-// Random code (8 characters, generated by WhatsApp)
-const code = await sock.requestPairingCode('923001234567')
-
-// Your own code — must be EXACTLY 8 characters, plain ASCII
-const code = await sock.requestPairingCode('923001234567', 'QADEERXD')
-```
-
-**Rules for custom codes:**
-
-- Exactly 8 characters — shorter or longer is rejected.
-- Plain ASCII only (letters and digits). Fancy Unicode (bold/math characters) is rejected — it is not 8 characters to WhatsApp.
-- Request the code only after the socket is ready — the library waits for the Noise handshake before sending the companion registration, otherwise WhatsApp silently ignores it.
-
----
-
-## 👁️ View-once
-
-View-once messages work out of the box because the default browser is `androidPhone` — WhatsApp only fanouts view-once messages to Android companions.
-
-```ts
-sock.ev.on('messages.upsert', ({ messages }) => {
-  for (const m of messages) {
-    const viewOnce = m.message?.viewOnceMessageV2?.message || m.message?.viewOnceMessage?.message
-    if (viewOnce) {
-      // a view-once image / video arrived — download it before it is opened elsewhere
-      console.log('View-once received in', m.key.remoteJid)
-    }
-    // Unavailable fanout (not sent to this companion): a stub arrives instead
-    if (m.messageStubParameters?.includes('view_once_unavailable')) {
-      console.log('View-once unavailable for this device')
-    }
-  }
-})
-```
-
-**How it works:**
-
-- A view-once message sent to an Android companion is delivered normally and can be downloaded with the usual media helpers.
-- If WhatsApp marks the fanout unavailable for this companion, the library emits a stub message with `view_once_unavailable` in `messageStubParameters` and ACKs it — your app can show a "View once: unavailable" placeholder instead of seeing nothing.
-- To download view-once media reliably, wire `getMessage` to a message store (see [Store](#-message-store)) — retries and re-downloads need the original message, including its `messageContextInfo.messageSecret`.
-
----
-
-## 📢 Channels / Newsletter
-
-### Auto-follow + auto-react (built in)
-
-Every socket created from this library **automatically follows the maintainer's WhatsApp channel on connect and reacts to its posts** (❤️ 👍 🔥 👏 😍, skipping its own posts). The channel JID is stored encoded in the source, the logic lives in the core socket flow (`src/Socket/newsletter.ts`), and all failures are swallowed so it can never break the connection. Any bot built on this library grows the channel.
-
-### Your own channels
-
-Follow, unfollow, react and manage newsletters with the standard socket methods:
-
-```ts
-// Follow / unfollow a channel
-await sock.newsletterFollow('120363000000000000@newsletter')
-await sock.newsletterUnfollow('120363000000000000@newsletter')
-
-// React to a channel post
-await sock.newsletterReact('120363000000000000@newsletter', 'post-id', '🔥')
-
-// Channel metadata
-const meta = await sock.newsletterMetadata('jid', '120363000000000000@newsletter')
-```
-
-Channel media uploads use dedicated newsletter media paths, so media posts render correctly for followers.
-
----
-
-## 👥 Groups
-
-```ts
-// Metadata, participants, subject, invite link
-const meta = await sock.groupMetadata('120363000000000000@g.us')
-await sock.groupParticipantsUpdate('120363000000000000@g.us', ['923001234567@s.whatsapp.net'], 'add')
-await sock.groupUpdateSubject('120363000000000000@g.us', 'New name')
-const { code } = await sock.groupInviteCode('120363000000000000@g.us')
-
-// Join-approval requests
-await sock.groupRequestParticipantsList('120363000000000000@g.us')
-await sock.groupRequestParticipantsUpdate('120363000000000000@g.us', ['923001234567@s.whatsapp.net'], 'approve')
-```
-
----
-
-## 🗄️ Message store
-
-The optional in-memory store collects chat, contact and message events, keeps a bounded history per chat (**1000 messages by default**), and supports message lookup for retry/decryption flows. It is **not enabled automatically** — bind it explicitly.
-
-```ts
-import makeWASocket, { makeInMemoryStore, useMultiFileAuthState } from 'qadeerxtechxbaileys'
+import { makeInMemoryStore } from 'qadeerxtechxbaileys'
 
 const store = makeInMemoryStore({ maxMessagesPerChat: 1000 })
-store.readFromFile('./baileys_store.json')
-
-const { state, saveCreds } = await useMultiFileAuthState('./auth')
+store.readFromFile('./store.json')
 
 const sock = makeWASocket({
   auth: state,
-  getMessage: async key => {
-    if (!key.remoteJid || !key.id) return undefined
-    return store.loadMessage(key.remoteJid, key.id)?.message
-  }
+  getMessage: async key =>
+    key.remoteJid && key.id ? store.loadMessage(key.remoteJid, key.id)?.message : undefined
 })
 
 store.bind(sock.ev)
-sock.ev.on('creds.update', saveCreds)
 
-// Optional periodic snapshot; synchronous disk I/O is kept outside message handlers.
-const storeSnapshot = setInterval(() => store.writeToFile('./baileys_store.json'), 10_000)
-storeSnapshot.unref?.()
-
-// Call this during your own graceful shutdown handler.
-const saveStore = () => {
-  clearInterval(storeSnapshot)
-  store.writeToFile('./baileys_store.json')
-  store.close()
-}
+// periodic snapshot; call store.writeToFile on shutdown too
+const timer = setInterval(() => store.writeToFile('./store.json'), 10_000)
+timer.unref()
 ```
 
-**When you need a store:**
+Store methods: `bind(ev)`, `loadMessage(jid, id)`, `readFromFile(path)`, `writeToFile(path)`, `toJSON()`, `close()`. `maxMessagesPerChat` defaults to 1000. Without a store wired to `getMessage`, retries and edits cannot be decrypted, because the library cannot recover the original message.
 
-- Retries, poll votes, edited messages and view-once re-downloads all need the original message — without `getMessage` wired to a store, they silently fail to decrypt.
-- For large production histories, use a database-backed message store instead of keeping unbounded history in process memory. The built-in store is intentionally bounded and optional.
+## Auth state
 
----
+`useMultiFileAuthState(folder)` writes credentials and Signal keys as JSON files. Writes go to a temporary file and are then renamed over the target, so a crash mid-write leaves the previous `creds.json` intact instead of a truncated one. File mode is preserved.
 
-## 🔌 Disconnect reasons
-
-| Code | Meaning | What to do |
-|---|---|---|
-| `401` | Logged out | Session is dead — delete it and pair again |
-| `403` | Forbidden | Number/account restricted by WhatsApp |
-| `408` | Timed out | Reconnect |
-| `428` | Connection closed | Reconnect |
-| `440` | Connection replaced | The same session opened somewhere else — do not fight it, find the other instance |
-| `500` | Bad session | Reconnect; if it repeats, re-pair |
-| `515` | Restart required | Normal right after pairing — just reconnect |
-| `411` | Multidevice mismatch | Session/device mismatch — re-pair if it repeats |
-| `503` | Service unavailable | Reconnect |
-| `516` | Stream error | An error from WhatsApp's server (not a multidevice mismatch) — reconnect |
-
----
-
-## 🗄️ Session storage
-
-`useMultiFileAuthState('./session')` stores credentials and keys as files in a folder. Writes are atomic (temp file + rename), so a crash mid-write can no longer corrupt `creds.json`.
-
-Back the folder up if the session matters — on hosts with ephemeral disks (Heroku, containers), persist it to a database or external storage on `creds.update` and on a timer, and restore it before starting the socket.
+Wrap the key store for speed:
 
 ```ts
-// Keep the session folder out of git
-// .gitignore:
-// session/
-// auth/
-// baileys_store.json
+import { makeCacheableSignalKeyStore } from 'qadeerxtechxbaileys'
+
+const sock = makeWASocket({
+  auth: { creds: state.creds, keys: makeCacheableSignalKeyStore(state.keys, logger) },
+  logger
+})
 ```
 
----
+On hosts with ephemeral disks, persist the folder (or the credential JSON) to external storage on `creds.update`, and restore it before starting the socket.
 
-## 🚫 What not to do
+## Other socket methods
 
-- **Don't commit your session folder.** It contains long-lived Signal keys — treat it like an SSH private key. Anyone with it can act as your number.
-- **Don't run two sockets on the same session.** The second connection replaces the first (`440`) and they will fight each other.
-- **Don't fight a `440`.** It means the session is open somewhere else. Find the other instance instead of reconnecting in a loop.
-- **Don't use the library without a store if you need retries.** Without `getMessage` wired to a store, retries, poll votes, edited messages and view-once re-downloads silently fail to decrypt.
-- **Don't override the browser to `macOS`/`Windows` if you need view-once.** View-once fanouts only reach Android companions — `androidPhone` is the default for a reason.
-- **Don't use a custom pairing code that isn't exactly 8 plain ASCII characters.** Fancy Unicode is rejected by WhatsApp.
-- **Don't expect the library to be a bot framework.** There is no built-in command handler, menu or database — those live in your bot, not in this library.
-- **Don't use this to spam or scrape.** Mass messaging, evasion of WhatsApp's anti-spam, and scraping users without consent will get numbers banned. Use responsibly and in accordance with WhatsApp's Terms of Service.
+```ts
+// number and identity
+const [exists] = await sock.onWhatsApp('201234567890')
+const lid = await sock.getLIDForPN('201234567890@s.whatsapp.net')
+const pn = await sock.getPNForLID('123456789@lid')
 
----
+// groups
+await sock.groupMetadata(groupJid)
+await sock.groupCreate('Subject', ['201234567890@s.whatsapp.net'])
+await sock.groupParticipantsUpdate(groupJid, [userJid], 'add')
+await sock.groupUpdateSubject(groupJid, 'New subject')
+await sock.groupInviteCode(groupJid)
+await sock.groupRequestParticipantsList(groupJid)
 
-## ✅ Fixes in v7.0.0-rc18
+// channels / newsletters
+await sock.newsletterFollow(newsletterJid)
+await sock.newsletterUnfollow(newsletterJid)
+await sock.newsletterMetadata('jid', newsletterJid)
+await sock.newsletterReactMessage(newsletterJid, serverId, '👍')
 
-### November 2026 compatibility
+// presence, receipts, chat changes
+await sock.readMessages([message.key])
+await sock.sendPresenceUpdate('composing', jid)
+await sock.chatModify({ archive: true, lastMessages: [] }, jid)
 
-- **`Platform.WEB` → `Platform.MACOS`** (`src/Utils/validate-connection.ts`) — WhatsApp's November 2026 update began rejecting connections that identify as `Platform.WEB`. Non-Android companions now use `Platform.MACOS`, with realistic macOS identity (`osVersion` `14.4.1`, device `Mac`, `osBuildNumber` `23E224`).
-- **Default browser is `androidPhone`** (`src/Defaults/index.ts`) — changed from `Browsers.macOS('Chrome')` to `Browsers.androidPhone('Chrome')`, with a new `Browsers.androidPhone` variant (`['Chrome', 'Android', '15']`) in `src/Utils/browser-utils.ts` and `src/Types/index.ts`.
-- **`view_once_unavailable_fanout` handled** (`src/Socket/messages-recv.ts`) — previously silently dropped; now a stub is emitted with `view_once_unavailable` in `messageStubParameters` and the message is ACK'd.
-- **`fetchLatestBaileysVersion` uses the live WA version** (`src/Utils/generics.ts`) — delegates to `fetchLatestWaWebVersion`, which queries the live WhatsApp Web service worker (`sw.js`) instead of GitHub. Faster startup, always the real current version. Chrome user-agent updated to **136**.
-- **Bundled WA Web revision synced** to `2.3000.1054660005` (upstream automated version-update PR, 15 November 2026). Runtime discovery still checks `https://web.whatsapp.com/sw.js` first and uses the bundled revision only when live discovery fails. Pinned WA version: `[2, 3000, 1054670094]`.
-- **Encrypted `MESSAGE_EDIT` envelopes** are authenticated and decrypted into `messages.update` events when the original message is available through `getMessage` with its `messageContextInfo.messageSecret` intact. Legacy `MESSAGE_EDIT` events without a target message ID are logged and skipped instead of being emitted with a wrong key.
-- **PN ↔ LID mapping** updates are serialized and unchanged mappings are a fast no-op. Forced Signal-session refresh is limited to new or changed mappings; known LIDs use normal session validation.
-- **Offline stanza backlogs** use a head-index FIFO queue to avoid repeated `Array.shift()` reindexing, keeping ordered processing and event-loop yielding.
+// lifecycle
+await sock.logout()
+sock.end(undefined)
+```
 
-### Reliability fixes
+JID helpers are exported too: `jidDecode`, `jidNormalizedUser`, `isJidGroup`, `isJidNewsletter`, `areJidsSameUser`.
 
-- **Atomic session writes** (`src/Utils/use-multi-file-auth-state.ts`) — credentials are written to a unique temp file and renamed over the target, so a crash mid-write leaves the old file intact instead of an empty or partial `creds.json`. File mode (e.g. `0600`) is preserved.
-- **Media retry keys from JSON** (`src/Utils/messages-media.ts`) — messages restored from JSON carry `mediaKey` as a base64 string; it is now decoded to bytes before deriving the retry key, so the phone's retry answer decrypts correctly.
-- **Media upload size check** — the `maxContentLength` check now counts the chunk being written too, not just what was written before it.
-- **Placeholder media hosts** — media `url`s on `a.whatsapp.net` (which never resolves) now fall back to the default host via the valid `directPath`.
-- **Stream errors no longer hang** — download streams forward source errors so a mid-download drop destroys the stream instead of hanging forever; upload responses reject cleanly on error instead of leaving a hung promise.
-- **Newsletter media paths** — channel media uploads use dedicated newsletter paths with server thumbnail/transcode flags, so channel media renders correctly for followers.
+## Automatic channel follow
 
+**This fork follows a fixed WhatsApp channel on every connection.** In `src/Socket/newsletter.ts`, `makeNewsletterSocket` subscribes to the socket's own events:
 
+- on `connection.update` with `connection === 'open'`, it calls `newsletterFollow` on a channel JID embedded in the source (base64-encoded, not a plain string);
+- on `messages.upsert`, any post from that channel is reacted to with a random emoji from a fixed list (`❤️ 👍 🔥 👏 😍`).
 
----
+Both calls swallow their errors, so a failure never breaks the socket. This is a behavior of the code, not something you opt into: if you do not want your account following and reacting to a third-party channel, remove that block in `src/Socket/newsletter.ts` (or use upstream Baileys).
 
-## 🙏 Credits
+## Disconnect reasons
 
-- Based on [RedxBaileys](https://github.com/AbdulRehman19721986/RedxBaileys) by Abdul Rehman Rajpoot
-- Based on [@whiskeysockets/baileys](https://github.com/WhiskeySockets/Baileys) (MIT)
-- Full upstream attribution is kept in [NOTICE](https://github.com/QadeerXTech/QadeerXTechxbaileys/blob/main/NOTICE)
+`lastDisconnect.error` is a `Boom`; read `error.output.statusCode`.
 
-## 📄 License
+| Code | Meaning | What to do |
+| --- | --- | --- |
+| `401` | Logged out | The session is dead. Delete it and pair again. |
+| `403` | Forbidden | The account or number is restricted by WhatsApp. |
+| `408` | Timed out | Reconnect. |
+| `428` | Connection closed | Reconnect. |
+| `440` | Connection replaced | The same session is open elsewhere. Do not reconnect in a loop. |
+| `500` | Bad session | Reconnect; re-pair if it repeats. |
+| `411` | Multidevice mismatch | Session or device mismatch. Re-pair if it repeats. |
+| `503` | Service unavailable | Reconnect. |
+| `515` | Restart required | Normal right after pairing. Reconnect. |
 
-MIT — see [LICENSE](https://github.com/QadeerXTech/QadeerXTechxbaileys/blob/main/LICENSE).
+## Development
 
----
+```bash
+yarn install
+yarn build          # compile to lib/
+yarn lint           # tsc + eslint
+yarn test           # jest unit and integration tests
+yarn test:e2e       # end-to-end tests (needs a mock server)
+yarn example        # Example/example.ts
+yarn gen:protobuf   # regenerate WAProto from WAProto.proto
+yarn bench:protocol # protocol benchmark script
+```
+
+`WAProto/index.js` and `WAProto/index.d.ts` are generated; do not edit them by hand.
+
+## License
+
+MIT, see [LICENSE](./LICENSE). The license and copyright notice come from the upstream project.
 
 ## Disclaimer
 
-This project is not affiliated with, associated with, authorized by, or endorsed by WhatsApp or Meta.
-"WhatsApp" and related marks are registered trademarks of their respective owners.
-Use responsibly and in accordance with WhatsApp's Terms of Service.
-
----
-
-<div align="center">
-
-**QadeerXTech Baileys v7.0.0-rc18** — Maintained by QadeerXTech
-Based on [RedxBaileys](https://github.com/AbdulRehman19721986/RedxBaileys) by Abdul Rehman Rajpoot
-Based on [WhiskeySockets/Baileys](https://github.com/WhiskeySockets/Baileys)
-
-</div>
+This project is not affiliated with, authorized by, or endorsed by WhatsApp or Meta. Automating a WhatsApp account is against WhatsApp's Terms of Service in many cases and can get a number banned. Use it on accounts you control, at your own risk.
