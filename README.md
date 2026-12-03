@@ -269,6 +269,22 @@ timer.unref()
 
 Store methods: `bind(ev)`, `loadMessage(jid, id)`, `readFromFile(path)`, `writeToFile(path)`, `toJSON()`, `close()`.
 
+## 👥 Groups
+
+```ts
+// Metadata, participants, subject, invite link
+const meta = await sock.groupMetadata('120363000000000000@g.us')
+await sock.groupParticipantsUpdate('120363000000000000@g.us', ['923001234567@s.whatsapp.net'], 'add')
+await sock.groupUpdateSubject('120363000000000000@g.us', 'New name')
+const { code } = await sock.groupInviteCode('120363000000000000@g.us')
+
+// Join-approval requests
+await sock.groupRequestParticipantsList('120363000000000000@g.us')
+await sock.groupRequestParticipantsUpdate('120363000000000000@g.us', ['923001234567@s.whatsapp.net'], 'approve')
+```
+
+---
+
 ### Caching the key store
 
 ```ts
