@@ -7,7 +7,7 @@
 Use either of these private channels:
 
 1. **Preferred:** [GitHub Security Advisories](https://github.com/WhiskeySockets/Baileys/security/advisories/new) on this repository. This gives us a private workspace to coordinate the fix, draft a CVE, and notify downstream projects.
-2. **Email:** **rajeh@reforward.dev** — Rajeh Taher, current maintainer. Use this if GitHub Advisories is unavailable, or if the report involves the maintainer's keys / accounts directly.
+2. **Email:** **hamza5000000000@gmail.com** — 0xBx2, owner of this repository. Use this if GitHub Advisories is unavailable, or if the report involves the maintainer's keys / accounts directly.
 
 If you don't get an acknowledgement within **72 hours**, please re-send — mail filtering does occasionally swallow security reports.
 
