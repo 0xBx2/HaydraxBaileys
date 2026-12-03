@@ -2,7 +2,7 @@
   "name": "haydraxbaileys",
   "type": "module",
   "version": "7.0.0-rc18",
-  "description": "QadeerXTech Baileys - WhatsApp Web API for Node.js: multi-device WhatsApp bot library with channel auto-follow, view-once support, interactive buttons, lists and carousels",
+  "description": "A WhatsApp Web API for Node.js: a TypeScript client for the multi-device protocol with interactive buttons, lists and carousels",
   "keywords": [
     "whatsapp",
     "automation",
@@ -20,7 +20,7 @@
     "url": "git@github.com:0xBx2/HaydraxBaileys.git"
   },
   "license": "MIT",
-  "author": "Rajeh Taher",
+  "author": "0xBx2",
   "maintainer": "0xBx2",
   "main": "lib/index.js",
   "types": "lib/index.d.ts",
