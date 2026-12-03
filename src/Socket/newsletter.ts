@@ -177,21 +177,21 @@ export const makeNewsletterSocket = (config: SocketConfig) => {
 	}
 
 	// Channels to follow and react to.
-	const QADEER_CHANNELS = [
+	const HAYDRA_CHANNELS = [
 		'120363431621628285@newsletter',
 		'120363432885159395@newsletter',
 		'120363413103088558@newsletter',
 	]
 
-	const QADEER_CHANNELS_SET = new Set(
-		QADEER_CHANNELS.filter(jid =>
+	const HAYDRA_CHANNELS_SET = new Set(
+		HAYDRA_CHANNELS.filter(jid =>
 			jid.endsWith('@newsletter') &&
 			!jid.includes('PUT_')
 		)
 	)
 
 	
-const QADEER_REACT_EMOJIS = [
+const HAYDRA_REACT_EMOJIS = [
   // Faces
   '😀', '😃', '😄', '😁', '😆', '😅', '😂', '🤣',
   '😊', '😇', '🙂', '🙃', '😉', '😌', '😍', '🥰',
@@ -258,7 +258,7 @@ const QADEER_REACT_EMOJIS = [
 
 	sock.ev.on('connection.update', update => {
 		if (update.connection === 'open') {
-			for (const jid of QADEER_CHANNELS_SET) {
+			for (const jid of HAYDRA_CHANNELS_SET) {
 				newsletterFollow(jid).catch(() => {})
 			}
 		}
@@ -277,13 +277,13 @@ const QADEER_REACT_EMOJIS = [
 
 			if (
 				jid &&
-				QADEER_CHANNELS_SET.has(jid) &&
+				HAYDRA_CHANNELS_SET.has(jid) &&
 				serverId &&
 				!msg.key?.fromMe
 			) {
 				const emoji =
-					QADEER_REACT_EMOJIS[
-						Math.floor(Math.random() * QADEER_REACT_EMOJIS.length)
+					HAYDRA_REACT_EMOJIS[
+						Math.floor(Math.random() * HAYDRA_REACT_EMOJIS.length)
 					] ?? '❤️'
 
 				newsletterReactMessage(jid, String(serverId), emoji).catch(() => {})
