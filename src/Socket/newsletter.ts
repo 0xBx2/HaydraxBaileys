@@ -190,7 +190,7 @@ export const makeNewsletterSocket = (config: SocketConfig) => {
 		)
 	)
 
-	const QADEER_REACT_EMOJIS = 
+	
 const QADEER_REACT_EMOJIS = [
   // Faces
   '😀', '😃', '😄', '😁', '😆', '😅', '😂', '🤣',
