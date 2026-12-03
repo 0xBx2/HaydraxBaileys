@@ -1,9 +1,0 @@
-# package.json "files" is the allow-list; this repeats it as a second safety net.
-*
-!lib/**
-!WAProto/**
-!engine-requirements.js
-!LICENSE
-!README.md
-!CHANGELOG.md
-!package.json
