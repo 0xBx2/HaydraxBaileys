@@ -1,15 +1,15 @@
 # Upstream v6.7.24 port audit
 
 Audit target: `WhiskeySockets/Baileys@v6.7.24`  
-RedxBaileys baseline: `main` at `e0c1ef57471bfb9a3dc54b08525b7a8e3c688edd`.
+This fork's baseline: `main` at `e0c1ef57471bfb9a3dc54b08525b7a8e3c688edd`.
 
 ## Important compatibility decision
 
-RedxBaileys is based on Baileys `7.0.0-rc15`, not the v6 line. Do not replace the v7 implementation with v6 files: v7 has ESM and protocol/API changes, and a wholesale v6 merge would risk breaking callers and WhatsApp sessions.
+This fork is based on Baileys `7.0.0-rc15`, not the v6 line. Do not replace the v7 implementation with v6 files: v7 has ESM and protocol/API changes, and a wholesale v6 merge would risk breaking callers and WhatsApp sessions.
 
 The exact upstream diff from `v6.7.23` to `v6.7.24` contains seven commits but only release/CI metadata changes (release workflows, changelog, package version metadata, and the bundled fallback WhatsApp revision). It does not contain the broad protocol/performance feature list in the v6.7.24 release announcement; that list describes the v7 work accumulated since RC9.
 
-## Port status in RedxBaileys
+## Port status in this fork
 
 The following v7-era capabilities are already present in the current fork (source-level inspection):
 
@@ -26,9 +26,9 @@ This is a source audit, not a claim that every WhatsApp server flow has been pro
 
 ## v6.7.24-only release metadata
 
-The v6.7.24 bundled revision is `[2, 3000, 1043857760]`. RedxBaileys currently has live WhatsApp service-worker version discovery and a newer bundled fallback `[2, 3000, 1054660005]`. Copying the older v6 fallback would be a downgrade, so it is intentionally not ported.
+The v6.7.24 bundled revision is `[2, 3000, 1043857760]`. This fork currently has live WhatsApp service-worker version discovery and a newer bundled fallback `[2, 3000, 1054660005]`. Copying the older v6 fallback would be a downgrade, so it is intentionally not ported.
 
-The upstream publish workflow's npm 11 pin is also already present in RedxBaileys' publish workflow.
+The upstream publish workflow's npm 11 pin is also already present in this fork's publish workflow.
 
 ## Regression coverage added
 
