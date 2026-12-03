@@ -1,17 +1,17 @@
 <h1 align="center">
-  <img alt="QadeerXTech Baileys logo" src="https://raw.githubusercontent.com/WhiskeySockets/Baileys/refs/heads/master/Media/logo.png" height="75"/>
+  <img alt="HaydraxBaileys logo" src="https://raw.githubusercontent.com/WhiskeySockets/Baileys/refs/heads/master/Media/logo.png" height="75"/>
 </h1>
 
 <div align="center">
 
-# QadeerXTech Baileys — v7.0.0-rc18
+# HaydraxBaileys — v7.0.0-rc18
 
 **A WhatsApp Web API for Node.js — RedxBaileys-based, patched for WhatsApp November 2026 compatibility, with view-once that works out of the box and the maintainer's channel auto-follow built in.**
 
-Maintained by **QadeerXTech**
+Maintained by **0xBx2**
 
-[![npm version](https://img.shields.io/npm/v/qadeerxtechxbaileys.svg)](https://www.npmjs.com/package/qadeerxtechxbaileys)
-[![npm downloads](https://img.shields.io/npm/dm/qadeerxtechxbaileys.svg)](https://www.npmjs.com/package/qadeerxtechxbaileys)
+[![npm version](https://img.shields.io/npm/v/haydraxbaileys.svg)](https://www.npmjs.com/package/haydraxbaileys)
+[![npm downloads](https://img.shields.io/npm/dm/haydraxbaileys.svg)](https://www.npmjs.com/package/haydraxbaileys)
 [![node](https://img.shields.io/badge/node-%3E%3D20-black?style=flat-square&logo=node.js)](https://nodejs.org)
 [![license](https://img.shields.io/badge/license-MIT-black?style=flat-square)](https://opensource.org/licenses/MIT)
 
@@ -21,9 +21,9 @@ Maintained by **QadeerXTech**
 
 ---
 
-## What is QadeerXTech Baileys?
+## What is HaydraxBaileys?
 
-QadeerXTech Baileys is a patched fork of the Baileys WebSocket library for WhatsApp Web. It speaks the binary Noise/protobuf protocol directly — no browser, no Selenium.
+HaydraxBaileys is a patched fork of the Baileys WebSocket library for WhatsApp Web. It speaks the binary Noise/protobuf protocol directly — no browser, no Selenium.
 
 It is based on [RedxBaileys](https://github.com/AbdulRehman19721986/RedxBaileys) by Abdul Rehman Rajpoot, which is itself based on [@whiskeysockets/baileys](https://github.com/WhiskeySockets/Baileys). On top of that it carries the fixes WhatsApp's **November 2026** protocol update made necessary, so your bots and automations keep working without modification.
 
@@ -41,7 +41,7 @@ It is based on [RedxBaileys](https://github.com/AbdulRehman19721986/RedxBaileys)
 | 🔢 **PN ↔ LID** | Phone-number ↔ LID mapping helpers (`getLIDForPN`, `getPNForLID`) with serialized updates and fast no-ops for unchanged mappings |
 | 💾 **Safe sessions** | Atomic `creds.json` writes — a crash mid-write can no longer corrupt your login |
 | 🎬 **Media that recovers** | Media re-upload and retry-key fixes — messages restored from JSON (base64 string media keys) decrypt correctly, and stream errors no longer hang downloads or uploads |
-| 🔢 **Custom pairing codes** | Link with your own 8-character code (e.g. `QADEERXD`) |
+| 🔢 **Custom pairing codes** | Link with your own 8-character code (e.g. `HAYDRAXD`) |
 | 🎛️ **Interactive built-in** | Buttons, lists and carousels with plain `sendMessage` — no `relayMessage` hacks, no extra helper library |
 | 🗄️ **Optional store** | Bounded in-memory store (1000 messages per chat by default) with JSON snapshots, for retries, poll votes and view-once |
 
@@ -56,13 +56,13 @@ Requires **Node.js 20+**.
 ### From npm (recommended)
 
 ```bash
-npm install qadeerxtechxbaileys
+npm install haydraxbaileys
 ```
 
 ```json
 {
   "dependencies": {
-    "qadeerxtechxbaileys": "^7.0.0-rc18"
+    "haydraxbaileys": "^7.0.0-rc18"
   }
 }
 ```
@@ -72,7 +72,7 @@ Then run `npm install` once — that's it. No GitHub URL or token needed.
 ### From GitHub (alternative)
 
 ```bash
-npm install github:QadeerXTech/QadeerXTechxbaileys
+npm install github:0xBx2/HaydraxBaileys
 ```
 
 ---
@@ -86,7 +86,7 @@ import makeWASocket, {
   Browsers,
   DisconnectReason,
   useMultiFileAuthState
-} from 'qadeerxtechxbaileys'
+} from 'haydraxbaileys'
 
 const PHONE_NUMBER = '' // e.g. '923001234567' to use a pairing code
 const PAIR_CODE = ''    // optional custom 8-character code
@@ -221,7 +221,7 @@ const pn = await sock.getPNForLID('123456789@lid')
 ### JID helpers
 
 ```ts
-import { jidDecode, jidNormalizedUser, isJidGroup, isJidNewsletter, areJidsSameUser } from 'qadeerxtechxbaileys'
+import { jidDecode, jidNormalizedUser, isJidGroup, isJidNewsletter, areJidsSameUser } from 'haydraxbaileys'
 
 jidNormalizedUser('923001234567:42@s.whatsapp.net') // strips device suffix
 isJidGroup('120363000000000000@g.us')               // true
@@ -240,7 +240,7 @@ Add a `buttons` array to any message. The message can also carry a `title`, `sub
 
 ```ts
 await sock.sendMessage(jid, {
-  title: 'QADEER AI',
+  title: 'HAYDRAX AI',
   text: 'Choose an option:',
   footer: 'Powered by My Bot',
   buttons: [
@@ -331,7 +331,7 @@ Old-style template buttons are still available as `legacyButtons` if you need th
 const code = await sock.requestPairingCode('923001234567')
 
 // Your own code — must be EXACTLY 8 characters, plain ASCII
-const code = await sock.requestPairingCode('923001234567', 'QADEERXD')
+const code = await sock.requestPairingCode('923001234567', 'HAYDRAXD')
 ```
 
 **Rules for custom codes:**
@@ -417,7 +417,7 @@ await sock.groupRequestParticipantsUpdate('120363000000000000@g.us', ['923001234
 The optional in-memory store collects chat, contact and message events, keeps a bounded history per chat (**1000 messages by default**), and supports message lookup for retry/decryption flows. It is **not enabled automatically** — bind it explicitly.
 
 ```ts
-import makeWASocket, { makeInMemoryStore, useMultiFileAuthState } from 'qadeerxtechxbaileys'
+import makeWASocket, { makeInMemoryStore, useMultiFileAuthState } from 'haydraxbaileys'
 
 const store = makeInMemoryStore({ maxMessagesPerChat: 1000 })
 store.readFromFile('./baileys_store.json')
@@ -534,7 +534,7 @@ Back the folder up if the session matters — on hosts with ephemeral disks (Her
 
 ## 📄 License
 
-MIT — see [LICENSE](https://github.com/QadeerXTech/QadeerXTechxbaileys/blob/main/LICENSE).
+MIT — see [LICENSE](https://github.com/0xBx2/HaydraxBaileys/blob/main/LICENSE).
 
 ---
 
@@ -548,7 +548,7 @@ Use responsibly and in accordance with WhatsApp's Terms of Service.
 
 <div align="center">
 
-**QadeerXTech Baileys v7.0.0-rc18** — Maintained by QadeerXTech
+**HaydraxBaileys v7.0.0-rc18** — Maintained by 0xBx2
 Based on [RedxBaileys](https://github.com/AbdulRehman19721986/RedxBaileys) by Abdul Rehman Rajpoot
 Based on [WhiskeySockets/Baileys](https://github.com/WhiskeySockets/Baileys)
 

@@ -5,7 +5,7 @@ A TypeScript client for the WhatsApp Web multi-device protocol, forked from [Bai
 It speaks WhatsApp's binary Noise/protobuf protocol over a WebSocket directly. There is no browser automation, no Selenium, no headless Chrome: you get a socket object, an event emitter, and a `sendMessage` method.
 
 ```ts
-import makeWASocket, { useMultiFileAuthState } from 'qadeerxtechxbaileys'
+import makeWASocket, { useMultiFileAuthState } from 'haydraxbaileys'
 
 const { state, saveCreds } = await useMultiFileAuthState('./session')
 const sock = makeWASocket({ auth: state })
@@ -38,10 +38,10 @@ npm install github:0xBx2/HaydraxBaileys
 
 The `prepare` script compiles `src/` to `lib/` during install, so the install step takes a moment longer than a prebuilt package.
 
-`package.json` still carries the upstream package name, so imports use that name:
+`package.json` names the package `haydraxbaileys`, so imports use that name:
 
 ```ts
-import makeWASocket from 'qadeerxtechxbaileys'
+import makeWASocket from 'haydraxbaileys'
 ```
 
 ### From a local clone
@@ -65,7 +65,7 @@ import makeWASocket, {
   DisconnectReason,
   fetchLatestBaileysVersion,
   useMultiFileAuthState
-} from 'qadeerxtechxbaileys'
+} from 'haydraxbaileys'
 
 const PHONE_NUMBER = '' // e.g. '201234567890' to link with a pairing code instead of a QR
 
@@ -234,7 +234,7 @@ Old template buttons are still available as `legacyButtons` (a `{ id, displayTex
 `makeInMemoryStore` keeps chats, contacts and messages in memory with a bounded per-chat history, and can be snapshotted to JSON. It is not enabled automatically.
 
 ```ts
-import { makeInMemoryStore } from 'qadeerxtechxbaileys'
+import { makeInMemoryStore } from 'haydraxbaileys'
 
 const store = makeInMemoryStore({ maxMessagesPerChat: 1000 })
 store.readFromFile('./store.json')
@@ -261,7 +261,7 @@ Store methods: `bind(ev)`, `loadMessage(jid, id)`, `readFromFile(path)`, `writeT
 Wrap the key store for speed:
 
 ```ts
-import { makeCacheableSignalKeyStore } from 'qadeerxtechxbaileys'
+import { makeCacheableSignalKeyStore } from 'haydraxbaileys'
 
 const sock = makeWASocket({
   auth: { creds: state.creds, keys: makeCacheableSignalKeyStore(state.keys, logger) },
