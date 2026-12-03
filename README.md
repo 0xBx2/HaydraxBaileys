@@ -104,6 +104,33 @@ const start = async () => {
 
 start()
 ```
+##  View-once
+
+View-once messages work out of the box because the default browser is `androidPhone` — WhatsApp only fanouts view-once messages to Android companions.
+
+```ts
+sock.ev.on('messages.upsert', ({ messages }) => {
+  for (const m of messages) {
+    const viewOnce = m.message?.viewOnceMessageV2?.message || m.message?.viewOnceMessage?.message
+    if (viewOnce) {
+      // a view-once image / video arrived — download it before it is opened elsewhere
+      console.log('View-once received in', m.key.remoteJid)
+    }
+    // Unavailable fanout (not sent to this companion): a stub arrives instead
+    if (m.messageStubParameters?.includes('view_once_unavailable')) {
+      console.log('View-once unavailable for this device')
+    }
+  }
+})
+```
+
+**How it works:**
+
+- A view-once message sent to an Android companion is delivered normally and can be downloaded with the usual media helpers.
+- If WhatsApp marks the fanout unavailable for this companion, the library emits a stub message with `view_once_unavailable` in `messageStubParameters` and ACKs it — your app can show a "View once: unavailable" placeholder instead of seeing nothing.
+- To download view-once media reliably, wire `getMessage` to a message store (see [Store](#-message-store)) — retries and re-downloads need the original message, including its `messageContextInfo.messageSecret`.
+
+---
 
 ### Linking a number
 
