@@ -140,7 +140,7 @@ sock.ev.on('messages.upsert', ({ messages }) => {
 | --- | --- |
 | QR code | Leave `PHONE_NUMBER` empty. A `qr` string arrives on `connection.update`; render it with any QR library and scan it from *Linked devices → Link a device*. |
 | Pairing code | Set `PHONE_NUMBER`, pick *Link with phone number instead* on the phone, and enter the code returned by `requestPairingCode`. |
-| Custom code | Pass any 8 characters as the second argument, `requestPairingCode(PHONE_NUMBER, 'HAYDRA01')`. Leave it empty and a random code is generated. |
+| Custom code | Set `PAIR_CODE` to any 8 characters (empty = random) |
 
 `requestPairingCode(phoneNumber, customCode?)` takes an optional second argument if you want your own code. It must be exactly 8 ASCII characters; anything else throws. The call waits for the connection to be ready before registering, so you can call it as soon as `qr` arrives.
 
