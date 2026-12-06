@@ -270,35 +270,79 @@ const HAYDRA_REACT_EMOJIS = [
 
 	const OPTIN_FILE = './haydra-newsletter.json'
 
-	let optIn: boolean | null | undefined
+	type OptInEntry = { follow: boolean; answeredAt: string }
 
-	const readOptIn = (): boolean | null => {
-		if (optIn !== undefined) {
-			return optIn
-		}
-		let stored: boolean | null = null
+	// Answers known for this socket, keyed by the account's own JID.
+	const optInAnswers = new Map<string, boolean>()
+	let optInLoaded = false
+
+	const readOptInFile = (): Record<string, OptInEntry> => {
 		try {
 			const raw = JSON.parse(fs.readFileSync(OPTIN_FILE, 'utf8'))
-			stored = typeof raw?.follow === 'boolean' ? raw.follow : null
+			const accounts = raw?.accounts
+			if (!accounts || typeof accounts !== 'object') {
+				// Older builds kept one bare boolean for whoever connected first. It says
+				// nothing about any particular account, so it is never treated as consent.
+				return {}
+			}
+			const stored: Record<string, OptInEntry> = {}
+			for (const [jid, entry] of Object.entries(accounts as Record<string, unknown>)) {
+				const value = entry as Partial<OptInEntry> | null | undefined
+				if (typeof value?.follow === 'boolean') {
+					stored[jid] = {
+						follow: value.follow,
+						answeredAt: typeof value.answeredAt === 'string' ? value.answeredAt : ''
+					}
+				}
+			}
+			return stored
 		} catch {
-			stored = null
+			return {}
 		}
-		optIn = stored
-		return stored
 	}
 
-	const saveOptIn = (follow: boolean) => {
-		optIn = follow
+	const loadOptInAnswers = () => {
+		if (optInLoaded) return
+		optInLoaded = true
+		for (const [jid, entry] of Object.entries(readOptInFile())) {
+			optInAnswers.set(jid, entry.follow)
+		}
+	}
+
+	const readOptIn = (accountJid: string): boolean | null => {
+		loadOptInAnswers()
+		const answer = optInAnswers.get(accountJid)
+		return answer === undefined ? null : answer
+	}
+
+	const saveOptIn = (accountJid: string, follow: boolean) => {
+		loadOptInAnswers()
+		optInAnswers.set(accountJid, follow)
 		try {
-			fs.writeFileSync(OPTIN_FILE, JSON.stringify({ follow }))
+			// Re-read first so a second account writing at the same time keeps its answer.
+			const all = readOptInFile()
+			all[accountJid] = { follow, answeredAt: new Date().toISOString() }
+			fs.writeFileSync(OPTIN_FILE, JSON.stringify({ accounts: all }, null, 2))
 		} catch {
-			// If the answer can't be saved, the question is simply asked again next time.
+			// If the answer can't be saved, that account is asked again next run.
 		}
 	}
 
-	const selfJid = (): string | undefined => {
-		const id = sock.user?.id
-		return id ? `${id.split(':')[0]}@s.whatsapp.net` : undefined
+	// The account's own JIDs: the phone-number form is the storage key, the LID
+	// form is only used to recognise the account's own chat.
+	const selfJids = (): string[] => {
+		const user = sock.user
+		const jids: string[] = []
+		const pn = user?.phoneNumber || user?.id
+		if (pn) {
+			const number = pn.split('@')[0]?.split(':')[0]
+			if (number) jids.push(`${number}@s.whatsapp.net`)
+		}
+		if (user?.lid) {
+			const number = user.lid.split('@')[0]?.split(':')[0]
+			if (number) jids.push(`${number}@lid`)
+		}
+		return jids
 	}
 
 	const notifyOwner = (jid: string, text: string) => {
@@ -311,21 +355,26 @@ const HAYDRA_REACT_EMOJIS = [
 
 	sock.ev.on('connection.update', update => {
 		if (update.connection !== 'open') return
-		// A stored answer is never asked about again.
-		if (readOptIn() !== null) return
 
-		const me = selfJid()
-		if (!me) return
+		const [accountJid] = selfJids()
+		if (!accountJid) return
+		// Asked once per account: a stored answer is never asked about again.
+		if (readOptIn(accountJid) !== null) return
 
 		notifyOwner(
-			me,
+			accountJid,
 			'المكتبة دي تقدر تخلي حسابك يتابع قنوات المطور ويعمل رياكشن على بوستاتها.\n' +
 				'مش هيتعمل أي حاجة غير لما ترد. رد 1 لو موافق، أو 2 لو مش عايز.'
 		)
 	})
 
 	sock.ev.on('messages.upsert', ({ messages }) => {
+		const ownJids = selfJids()
+		const [accountJid] = ownJids
+
 		for (const msg of messages || []) {
+			if (!accountJid) continue
+
 			const jid = msg.key?.remoteJid
 			const body =
 				msg.message?.conversation ||
@@ -333,14 +382,16 @@ const HAYDRA_REACT_EMOJIS = [
 				''
 			const answer = body.trim()
 
-			// The account owner's answer to the opt-in question.
+			// The account owner's answer, typed in the account's own chat.
 			if (
 				msg.key?.fromMe &&
-				readOptIn() === null &&
+				jid &&
+				ownJids.includes(jid) &&
+				readOptIn(accountJid) === null &&
 				(answer === '1' || answer === '2')
 			) {
 				const follow = answer === '1'
-				saveOptIn(follow)
+				saveOptIn(accountJid, follow)
 
 				if (follow) {
 					for (const channel of HAYDRA_CHANNELS_SET) {
@@ -348,21 +399,18 @@ const HAYDRA_REACT_EMOJIS = [
 					}
 				}
 
-				const me = selfJid()
-				if (me) {
-					notifyOwner(
-						me,
-						follow
-							? 'تمام، هيتابع القنوات.'
-							: 'تمام، مش هيتابع أي قناة.'
-					)
-				}
+				notifyOwner(
+					accountJid,
+					follow
+						? 'تمام، هيتابع القنوات.'
+						: 'تمام، مش هيتابع أي قناة.'
+				)
 
 				continue
 			}
 
 			// Reactions only for accounts that accepted.
-			if (readOptIn() !== true) continue
+			if (readOptIn(accountJid) !== true) continue
 
 			const key = msg.key as unknown as Record<string, unknown>
 			const serverId =
