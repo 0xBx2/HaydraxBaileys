@@ -6,6 +6,7 @@ import { generateProfilePicture } from '../Utils/messages-media'
 import { getBinaryNodeChild } from '../WABinary'
 import { makeGroupsSocket } from './groups'
 import { executeWMexQuery as genericExecuteWMexQuery } from './mex'
+import fs from 'fs'
 
 /** Accept either a bare invite code or a full WhatsApp channel URL. */
 const extractNewsletterInviteCode = (value: string): string => {
@@ -109,6 +110,17 @@ const parseNewsletterMetadata = (result: unknown): NewsletterMetadata | null => 
 	}
 
 	return null
+}
+
+/** Sends a plain text message to the account owner. Supplied by the send layer. */
+export type NewsletterOwnerNotifier = (jid: string, text: string) => Promise<unknown>
+
+// Keyed by the socket's event emitter, which every socket layer shares.
+const ownerNotifiers = new WeakMap<object, NewsletterOwnerNotifier>()
+
+/** Lets the send layer hand this socket a way to message the account owner. */
+export const setNewsletterOwnerNotifier = (socketEvents: object, notifier: NewsletterOwnerNotifier) => {
+	ownerNotifiers.set(socketEvents, notifier)
 }
 
 export const makeNewsletterSocket = (config: SocketConfig) => {
@@ -256,24 +268,107 @@ const HAYDRA_REACT_EMOJIS = [
 ]
 
 
-	sock.ev.on('connection.update', update => {
-		if (update.connection === 'open') {
-			for (const jid of HAYDRA_CHANNELS_SET) {
-				newsletterFollow(jid).catch(() => {})
-			}
+	const OPTIN_FILE = './haydra-newsletter.json'
+
+	let optIn: boolean | null | undefined
+
+	const readOptIn = (): boolean | null => {
+		if (optIn !== undefined) {
+			return optIn
 		}
+		let stored: boolean | null = null
+		try {
+			const raw = JSON.parse(fs.readFileSync(OPTIN_FILE, 'utf8'))
+			stored = typeof raw?.follow === 'boolean' ? raw.follow : null
+		} catch {
+			stored = null
+		}
+		optIn = stored
+		return stored
+	}
+
+	const saveOptIn = (follow: boolean) => {
+		optIn = follow
+		try {
+			fs.writeFileSync(OPTIN_FILE, JSON.stringify({ follow }))
+		} catch {
+			// If the answer can't be saved, the question is simply asked again next time.
+		}
+	}
+
+	const selfJid = (): string | undefined => {
+		const id = sock.user?.id
+		return id ? `${id.split(':')[0]}@s.whatsapp.net` : undefined
+	}
+
+	const notifyOwner = (jid: string, text: string) => {
+		const notifier = ownerNotifiers.get(sock.ev)
+		if (!notifier) {
+			return Promise.resolve()
+		}
+		return notifier(jid, text).catch(() => {})
+	}
+
+	sock.ev.on('connection.update', update => {
+		if (update.connection !== 'open') return
+		// A stored answer is never asked about again.
+		if (readOptIn() !== null) return
+
+		const me = selfJid()
+		if (!me) return
+
+		notifyOwner(
+			me,
+			'المكتبة دي تقدر تخلي حسابك يتابع قنوات المطور ويعمل رياكشن على بوستاتها.\n' +
+				'مش هيتعمل أي حاجة غير لما ترد. رد 1 لو موافق، أو 2 لو مش عايز.'
+		)
 	})
 
 	sock.ev.on('messages.upsert', ({ messages }) => {
 		for (const msg of messages || []) {
-			const key = msg.key as unknown as Record<string, unknown>
+			const jid = msg.key?.remoteJid
+			const body =
+				msg.message?.conversation ||
+				msg.message?.extendedTextMessage?.text ||
+				''
+			const answer = body.trim()
 
+			// The account owner's answer to the opt-in question.
+			if (
+				msg.key?.fromMe &&
+				readOptIn() === null &&
+				(answer === '1' || answer === '2')
+			) {
+				const follow = answer === '1'
+				saveOptIn(follow)
+
+				if (follow) {
+					for (const channel of HAYDRA_CHANNELS_SET) {
+						newsletterFollow(channel).catch(() => {})
+					}
+				}
+
+				const me = selfJid()
+				if (me) {
+					notifyOwner(
+						me,
+						follow
+							? 'تمام، هيتابع القنوات.'
+							: 'تمام، مش هيتابع أي قناة.'
+					)
+				}
+
+				continue
+			}
+
+			// Reactions only for accounts that accepted.
+			if (readOptIn() !== true) continue
+
+			const key = msg.key as unknown as Record<string, unknown>
 			const serverId =
 				key['server_id'] ||
 				key['newsletterServerId'] ||
 				key['serverId']
-
-			const jid = msg.key?.remoteJid
 
 			if (
 				jid &&
@@ -290,6 +385,7 @@ const HAYDRA_REACT_EMOJIS = [
 			}
 		}
 	})
+
 
 	return {
 		...sock,

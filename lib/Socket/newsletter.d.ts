@@ -1,5 +1,9 @@
 import type { SocketConfig, WAMediaUpload } from '../Types/index.js';
 import type { NewsletterMetadata, NewsletterUpdate } from '../Types/index.js';
+/** Sends a plain text message to the account owner. Supplied by the send layer. */
+export type NewsletterOwnerNotifier = (jid: string, text: string) => Promise<unknown>;
+/** Lets the send layer hand this socket a way to message the account owner. */
+export declare const setNewsletterOwnerNotifier: (socketEvents: object, notifier: NewsletterOwnerNotifier) => void;
 export declare const makeNewsletterSocket: (config: SocketConfig) => {
     newsletterCreate: (name: string, description?: string) => Promise<NewsletterMetadata>;
     newsletterUpdate: (jid: string, updates: NewsletterUpdate) => Promise<unknown>;
