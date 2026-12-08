@@ -1281,7 +1281,11 @@ export const makeMessagesSocket = (config: SocketConfig) => {
 			messageId: generateMessageIDV2(sock.user?.id),
 			upload: waUploadToServer
 		})
-		await relayMessage(jid, message.message!, { messageId: message.key.id! })
+		await relayMessage(jid, message.message!, {
+			messageId: message.key.id!,
+			additionalNodes:
+				'poll' in content && content.poll ? [{ tag: 'meta', attrs: { polltype: 'creation' } }] : []
+		})
 		return message
 	})
 
