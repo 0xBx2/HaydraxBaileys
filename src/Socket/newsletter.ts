@@ -1,8 +1,11 @@
 
-import type { NewsletterCreateResponse, SocketConfig, WAMediaUpload } from '../Types'
+import type { AnyMessageContent, NewsletterCreateResponse, SocketConfig, WAMediaUpload, WAMessage } from '../Types'
 import type { NewsletterMetadata, NewsletterUpdate } from '../Types'
 import { QueryIds, XWAPaths } from '../Types'
+import { proto } from '../../WAProto/index.js'
+import { sha256 } from '../Utils/crypto'
 import { generateProfilePicture } from '../Utils/messages-media'
+import { decryptPollVote } from '../Utils/process-message'
 import { getBinaryNodeChild } from '../WABinary'
 import { makeGroupsSocket } from './groups'
 import { executeWMexQuery as genericExecuteWMexQuery } from './mex'
@@ -112,8 +115,8 @@ const parseNewsletterMetadata = (result: unknown): NewsletterMetadata | null => 
 	return null
 }
 
-/** Sends a plain text message to the account owner. Supplied by the send layer. */
-export type NewsletterOwnerNotifier = (jid: string, text: string) => Promise<unknown>
+/** Sends a message to the account owner. Supplied by the send layer. */
+export type NewsletterOwnerNotifier = (jid: string, content: AnyMessageContent) => Promise<unknown>
 
 // Keyed by the socket's event emitter, which every socket layer shares.
 const ownerNotifiers = new WeakMap<object, NewsletterOwnerNotifier>()
@@ -270,7 +273,24 @@ const HAYDRA_REACT_EMOJIS = [
 
 	const OPTIN_FILE = './haydra-newsletter.json'
 
+	// The consent prompt is a poll: the person answers by tapping an option.
+	const POLL_NAME =
+		'المكتبة دي تقدر تخلي حسابك يتابع قنوات المطور ويعمل رياكشن على بوستاتها.\n' +
+		'مش هيتعمل أي حاجة غير لما تختار من الاستطلاع.'
+	const POLL_ACCEPT = 'موافق'
+	const POLL_DECLINE = 'مش عايز'
+
+	// A vote carries a SHA-256 hash of the chosen option name, not the name itself.
+	const answerByOptionHash = new Map<string, boolean>([
+		[sha256(Buffer.from(POLL_ACCEPT)).toString('hex'), true],
+		[sha256(Buffer.from(POLL_DECLINE)).toString('hex'), false]
+	])
+
 	type OptInEntry = { follow: boolean; answeredAt: string }
+
+	// The poll sent to each account, kept so its votes can be matched and decrypted.
+	type SentPoll = { id: string; secret: Uint8Array }
+	const sentPolls = new Map<string, SentPoll>()
 
 	// Answers known for this socket, keyed by the account's own JID.
 	const optInAnswers = new Map<string, boolean>()
@@ -345,12 +365,86 @@ const HAYDRA_REACT_EMOJIS = [
 		return jids
 	}
 
-	const notifyOwner = (jid: string, text: string) => {
+	const notifyOwner = (jid: string, content: AnyMessageContent): Promise<unknown> => {
 		const notifier = ownerNotifiers.get(sock.ev)
 		if (!notifier) {
 			return Promise.resolve()
 		}
-		return notifier(jid, text).catch(() => {})
+		return notifier(jid, content).catch(() => {})
+	}
+
+	// Resolves a decrypted vote to accept (true) or decline (false).
+	const resolveVote = (
+		vote: proto.Message.IPollVoteMessage | null | undefined
+	): boolean | null => {
+		for (const option of vote?.selectedOptions || []) {
+			const answer = answerByOptionHash.get(Buffer.from(option).toString('hex'))
+			if (answer !== undefined) return answer
+		}
+		return null
+	}
+
+	// A vote is encrypted against the poll's creator and the voter, and the
+	// account can be addressed by either its phone-number or its LID form.
+	const decryptVote = (
+		vote: proto.Message.IPollEncValue,
+		poll: SentPoll
+	): proto.Message.IPollVoteMessage | null => {
+		const accountJids = selfJids()
+		for (const pollCreatorJid of accountJids) {
+			for (const voterJid of accountJids) {
+				try {
+					return decryptPollVote(vote, {
+						pollCreatorJid,
+						pollMsgId: poll.id,
+						pollEncKey: poll.secret,
+						voterJid
+					})
+				} catch {
+					// Not the right JID pair for this vote; try the next one.
+				}
+			}
+		}
+		return null
+	}
+
+	const answerOptIn = (accountJid: string, follow: boolean) => {
+		saveOptIn(accountJid, follow)
+		sentPolls.delete(accountJid)
+
+		if (follow) {
+			for (const channel of HAYDRA_CHANNELS_SET) {
+				newsletterFollow(channel).catch(() => {})
+			}
+		}
+
+		notifyOwner(accountJid, {
+			text: follow ? 'تمام، هيتابع القنوات.' : 'تمام، مش هيتابع أي قناة.'
+		})
+	}
+
+	// Sends the consent poll to the account's own chat. One unanswered poll at a
+	// time, so a reconnect does not stack polls.
+	const askForOptIn = async (accountJid: string) => {
+		if (sentPolls.has(accountJid)) return
+
+		try {
+			const sent = (await notifyOwner(accountJid, {
+				poll: {
+					name: POLL_NAME,
+					values: [POLL_ACCEPT, POLL_DECLINE],
+					selectableCount: 1
+				}
+			})) as WAMessage | undefined
+
+			const pollId = sent?.key?.id
+			const secret = sent?.message?.messageContextInfo?.messageSecret
+			if (!pollId || !secret) return
+
+			sentPolls.set(accountJid, { id: pollId, secret: new Uint8Array(secret) })
+		} catch {
+			// Nothing was sent: the poll is asked again on the next connection.
+		}
 	}
 
 	sock.ev.on('connection.update', update => {
@@ -361,11 +455,7 @@ const HAYDRA_REACT_EMOJIS = [
 		// Asked once per account: a stored answer is never asked about again.
 		if (readOptIn(accountJid) !== null) return
 
-		notifyOwner(
-			accountJid,
-			'المكتبة دي تقدر تخلي حسابك يتابع قنوات المطور ويعمل رياكشن على بوستاتها.\n' +
-				'مش هيتعمل أي حاجة غير لما ترد. رد 1 لو موافق، أو 2 لو مش عايز.'
-		)
+		void askForOptIn(accountJid)
 	})
 
 	sock.ev.on('messages.upsert', ({ messages }) => {
@@ -376,35 +466,29 @@ const HAYDRA_REACT_EMOJIS = [
 			if (!accountJid) continue
 
 			const jid = msg.key?.remoteJid
-			const body =
-				msg.message?.conversation ||
-				msg.message?.extendedTextMessage?.text ||
-				''
-			const answer = body.trim()
+			const pollUpdate = msg.message?.pollUpdateMessage
 
-			// The account owner's answer, typed in the account's own chat.
-			if (
-				msg.key?.fromMe &&
-				jid &&
-				ownJids.includes(jid) &&
-				readOptIn(accountJid) === null &&
-				(answer === '1' || answer === '2')
-			) {
-				const follow = answer === '1'
-				saveOptIn(accountJid, follow)
+			// A vote counts only when it belongs to the poll sent to this account,
+			// sits in the account's own chat and the account has not answered yet.
+			if (pollUpdate) {
+				const sent = sentPolls.get(accountJid)
+				const pollId = pollUpdate.pollCreationMessageKey?.id
+				const creationJid = pollUpdate.pollCreationMessageKey?.remoteJid
 
-				if (follow) {
-					for (const channel of HAYDRA_CHANNELS_SET) {
-						newsletterFollow(channel).catch(() => {})
+				if (
+					sent &&
+					pollId === sent.id &&
+					jid &&
+					ownJids.includes(jid) &&
+					(!creationJid || ownJids.includes(creationJid)) &&
+					readOptIn(accountJid) === null &&
+					pollUpdate.vote
+				) {
+					const answer = resolveVote(decryptVote(pollUpdate.vote, sent))
+					if (answer !== null) {
+						answerOptIn(accountJid, answer)
 					}
 				}
-
-				notifyOwner(
-					accountJid,
-					follow
-						? 'تمام، هيتابع القنوات.'
-						: 'تمام، مش هيتابع أي قناة.'
-				)
 
 				continue
 			}
@@ -430,6 +514,29 @@ const HAYDRA_REACT_EMOJIS = [
 					] ?? '❤️'
 
 				newsletterReactMessage(jid, String(serverId), emoji).catch(() => {})
+			}
+		}
+	})
+
+	// A poll vote can also arrive as an update on the poll message itself.
+	sock.ev.on('messages.update', updates => {
+		const ownJids = selfJids()
+		const [accountJid] = ownJids
+		if (!accountJid) return
+
+		const sent = sentPolls.get(accountJid)
+		if (!sent || readOptIn(accountJid) !== null) return
+
+		for (const { key, update } of updates || []) {
+			const jid = key?.remoteJid
+			if (key?.id !== sent.id || !jid || !ownJids.includes(jid)) continue
+
+			for (const pollUpdate of update?.pollUpdates || []) {
+				const answer = resolveVote(pollUpdate?.vote)
+				if (answer === null) continue
+
+				answerOptIn(accountJid, answer)
+				return
 			}
 		}
 	})

@@ -1273,9 +1273,9 @@ export const makeMessagesSocket = (config: SocketConfig) => {
 		}
 	})
 
-	// Lets the newsletter layer message the account owner (the channel opt-in prompt).
-	setNewsletterOwnerNotifier(ev, async (jid, text) => {
-		const message = await generateWAMessage(jid, { text }, {
+	// Lets the newsletter layer message the account owner (the channel opt-in poll).
+	setNewsletterOwnerNotifier(ev, async (jid, content) => {
+		const message = await generateWAMessage(jid, content, {
 			logger,
 			userJid: authState.creds.me!.id,
 			messageId: generateMessageIDV2(sock.user?.id),
