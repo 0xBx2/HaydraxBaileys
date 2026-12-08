@@ -1,7 +1,7 @@
 {
   "name": "haydraxbaileys",
   "type": "module",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "A WhatsApp Web API for Node.js: a TypeScript client for the multi-device protocol with interactive buttons, lists and carousels",
   "keywords": [
     "whatsapp",
