@@ -9,6 +9,7 @@
 <h1 align="center">HaydraxBaileys</h1>
 
 <p align="center">A WhatsApp Web API for Node.js. TypeScript, ESM, no browser required.</p>
+<p align="center">Bot built on it: <a href="https://haydraxbot.duckdns.org">haydraxbot.duckdns.org</a></p>
 
 ## What it is
 
