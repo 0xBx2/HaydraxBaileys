@@ -68,7 +68,7 @@ import {
 	S_WHATSAPP_NET
 } from '../WABinary'
 import { USyncQuery, USyncUser } from '../WAUSync'
-import { makeNewsletterSocket, setNewsletterOwnerNotifier } from './newsletter'
+import { makeNewsletterSocket } from './newsletter'
 
 export const makeMessagesSocket = (config: SocketConfig) => {
 	const {
@@ -1271,22 +1271,6 @@ export const makeMessagesSocket = (config: SocketConfig) => {
 		if (messageRetryManager) {
 			messageRetryManager.clear()
 		}
-	})
-
-	// Lets the newsletter layer message the account owner (the channel opt-in poll).
-	setNewsletterOwnerNotifier(ev, async (jid, content) => {
-		const message = await generateWAMessage(jid, content, {
-			logger,
-			userJid: authState.creds.me!.id,
-			messageId: generateMessageIDV2(sock.user?.id),
-			upload: waUploadToServer
-		})
-		await relayMessage(jid, message.message!, {
-			messageId: message.key.id!,
-			additionalNodes:
-				'poll' in content && content.poll ? [{ tag: 'meta', attrs: { polltype: 'creation' } }] : []
-		})
-		return message
 	})
 
 	return {

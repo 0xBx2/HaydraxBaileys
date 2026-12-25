@@ -119,7 +119,7 @@ start()
 حاجتين لازم تعرفهم قبل ما تربط أي رقم:
 
 1. **دي مكتبة غير رسمية.** المشروع مش تابع لواتساب ولا Meta ولا معتمد منهم. تشغيل حساب واتساب آليًا مخالف لشروط استخدام واتساب في حالات كتير، **وممكن يتسبب في حظر الرقم**. استخدمها على أرقام بتملكها وعلى مسؤوليتك.
-2. **في رسالة موافقة واحدة بتيجي من المكتبة نفسها، ومالهاش مفتاح إيقاف.** أول مرة الحساب يتصل، المكتبة بتبعت **استطلاع (poll) في شات الحساب مع نفسه** بيسأل إذا كان مسموح لها تتابع قنوات المطوّر وتعمل رياكشن على بوستاتها، والخيارات «موافق» و«مش عايز». **مفيش أي قناة بتتابع ومفيش أي رياكشن بيحصل قبل ما الحساب يختار «موافق»**. الإجابة بتتخزن لكل حساب في ملف `./haydra-newsletter.json` جنب التشغيل، وبيتسأل مرة واحدة بس — لو مسحت سطر الحساب من الملف هيتسأل تاني. لو مش عايز الخاصية دي خالص، ده سبب كفاية إنك تستخدم Baileys الأصلية بدل دي.
+2. **المكتبة غير رسمية ولا تعمل شيئًا من تلقاء نفسها على الحساب.** لا تتابع قنوات ولا تتفاعل مع منشورات؛ المتابعة والتفاعل متاحان كدوال تناديها أنت (`newsletterFollow`, `newsletterReactMessage`) عند الحاجة فقط.
 
 ## الميزات
 
@@ -378,7 +378,7 @@ Keep `./session` private. It holds long-lived Signal keys and the device credent
 Two things to know before you link any number:
 
 1. **This library is unofficial.** It is not affiliated with, authorized by or endorsed by WhatsApp or Meta. Automating a WhatsApp account is against WhatsApp's Terms of Service in many cases and **can get a number banned**. Use it on numbers you control, at your own risk.
-2. **The library always sends one consent message, and there is no switch to turn it off.** On the first connection the socket sends a **poll in the account's own self-chat**, asking whether it may follow the maintainer's channels and react to their posts. The options are «موافق» (yes) and «مش عايز» (no). **Nothing is followed and nothing is reacted to unless the account answers yes.** The answer is stored per account in `./haydra-newsletter.json` next to the process and is never asked again; delete that account's entry to be asked once more. If you do not want this behaviour at all, that is a good reason to use upstream Baileys instead.
+2. **The library is unofficial and does nothing on the account by itself.** It does not follow channels or react to posts; following and reacting are methods you call (`newsletterFollow`, `newsletterReactMessage`) when you need them.
 
 ## Features
 
